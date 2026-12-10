@@ -8,7 +8,7 @@
 
 Este documento describe la arquitectura implementada de SIAR, sus módulos principales, el modelo de datos, los patrones de diseño utilizados y una guía preliminar para configurar y ejecutar el sistema. También define una matriz de pruebas para validar los flujos principales.
 
-El estado de cada prueba se informa según la evidencia disponible en el repositorio. La compilación de producción se ejecutó correctamente; no se encontraron scripts ni suites de pruebas propios para ejecutar pruebas unitarias, de integración o funcionales. Por ello, esos resultados quedan pendientes de ejecución.
+El estado de cada prueba se informa según la evidencia disponible en el repositorio. La compilación de producción y las pruebas unitarias de cálculo tributario y validación de sesión se ejecutaron correctamente. Las pruebas de integración y funcionales siguen pendientes de ejecución.
 
 ## 2. Arquitectura del sistema
 
@@ -194,7 +194,7 @@ sequenceDiagram
 
 | Tipo | Cobertura definida | Resultado actual |
 |---|---|---|
-| Unitarias | Estrategias de impuestos, validaciones de sesión y transiciones de pedido. | **Pendiente:** no hay suite o comando de pruebas unitarias configurado en el proyecto. |
+| Unitarias | Estrategias de impuestos y validación de sesiones. | **Aprobada:** `npm run test:unit`, 5 pruebas aprobadas y 0 fallidas. |
 | Integración | Rutas API con autorización y persistencia en PostgreSQL. | **Pendiente:** no hay suite de integración configurada. |
 | Funcionales | Flujos completos desde la interfaz para los roles y módulos principales. | **Pendiente:** no hay suite funcional/E2E configurada. |
 | Compilación | Compilación de producción, lint y comprobación de tipos incluidos en `next build`. | **Aprobada:** `npm run build` finalizó correctamente el 10 de diciembre de 2026. |
@@ -205,9 +205,9 @@ sequenceDiagram
 
 | ID | Tipo | Caso | Resultado esperado | Estado |
 |---|---|---|---|---|
-| U-01 | Unitaria | Calcular impuesto del 19 % para un subtotal y descuento conocidos. | Impuesto y total redondeados a dos decimales según la estrategia seleccionada. | Pendiente |
-| U-02 | Unitaria | Calcular factura con estrategia exenta. | Impuesto igual a cero y total igual al subtotal menos descuento. | Pendiente |
-| U-03 | Unitaria | Validar una sesión expirada o con firma incorrecta. | La sesión se rechaza. | Pendiente |
+| U-01 | Unitaria | Calcular impuesto del 19 % para un subtotal y descuento conocidos. | Impuesto y total redondeados a dos decimales según la estrategia seleccionada. | Aprobada |
+| U-02 | Unitaria | Calcular factura con estrategia exenta. | Impuesto igual a cero y total igual al subtotal menos descuento. | Aprobada |
+| U-03 | Unitaria | Validar una sesión expirada o con firma incorrecta. | La sesión se rechaza. | Aprobada |
 | I-01 | Integración | Consultar un recurso sin sesión válida. | La API responde `401` y no expone datos protegidos. | Pendiente |
 | I-02 | Integración | Ejecutar una acción con un rol no autorizado. | La API responde `403` y no modifica los datos. | Pendiente |
 | I-03 | Integración | Cambiar el estado de un pedido válido. | Se actualiza el pedido y se guarda el historial; se crean notificaciones si existen destinatarios activos elegibles. | Pendiente |
@@ -227,6 +227,8 @@ Para cerrar las pruebas pendientes, registrar por cada caso:
 3. Pasos ejecutados y resultado esperado/obtenido.
 4. Captura de la interfaz o respuesta HTTP, ocultando cookies, contraseñas, tokens y datos personales.
 5. Resultado final (`Aprobada` o `Fallida`) y referencia a cualquier incidencia.
+
+Las pruebas unitarias automatizadas pueden volver a ejecutarse con `npm run test:unit`. La ejecución actual verificó U-01, U-02 y U-03, además del redondeo monetario; el resultado fue 5 aprobadas y 0 fallidas.
 
 ## 8. Manual técnico preliminar
 
