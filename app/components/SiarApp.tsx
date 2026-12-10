@@ -6,15 +6,21 @@ import { AuthProvider, useAuth } from "../state/auth-state";
 import { MenuModule } from "./MenuModule";
 import { OrdersModule } from "./OrdersModule";
 import { InventoryModule } from "./InventoryModule";
+import { ReservationsModule } from "./ReservationsModule";
+import { BillingModule } from "./BillingModule";
+import { ReportsModule } from "./ReportsModule";
 
-type Module = "Resumen" | "Pedidos" | "Menú" | "Inventario" | "Usuarios";
-type User = { id: string; name: string; email: string; role: "ADMIN" | "WAITER"; active: boolean; createdAt: string };
+type Module = "Resumen" | "Pedidos" | "Menú" | "Inventario" | "Reservas" | "Facturación" | "Reportes" | "Usuarios";
+type User = { id: string; name: string; email: string; role: "ADMIN" | "WAITER" | "CASHIER" | "COOK"; active: boolean; createdAt: string };
 
 const modules: { name: Module; icon: string }[] = [
   { name: "Resumen", icon: "⌂" },
   { name: "Pedidos", icon: "▣" },
   { name: "Menú", icon: "☷" },
   { name: "Inventario", icon: "◫" },
+  { name: "Reservas", icon: "▦" },
+  { name: "Facturación", icon: "$" },
+  { name: "Reportes", icon: "▥" },
   { name: "Usuarios", icon: "♙" }
 ];
 
@@ -53,7 +59,14 @@ function AuthenticatedApp() {
       </aside>
       <section className="content">
         <header className="topbar"><div><p className="breadcrumb">Inicio / <b>{activeModule}</b></p><h1>{activeModule === "Resumen" ? "Buenos días, Andrea" : activeModule}</h1></div><div className="top-actions"><button className="icon-button">⌕</button><button className="icon-button notification">♢<i /></button><div className="header-avatar">AG</div></div></header>
-        {activeModule === "Resumen" ? <Dashboard /> : activeModule === "Usuarios" ? <UsersModule /> : activeModule === "Menú" ? <MenuModule /> : activeModule === "Pedidos" ? <OrdersModule waiterId={currentUser.id} /> : <InventoryModule />}
+        {activeModule === "Resumen" ? <Dashboard /> :
+          activeModule === "Usuarios" ? <UsersModule /> :
+          activeModule === "Menú" ? <MenuModule /> :
+          activeModule === "Pedidos" ? <OrdersModule waiterId={currentUser.id} /> :
+          activeModule === "Inventario" ? <InventoryModule /> :
+          activeModule === "Reservas" ? <ReservationsModule /> :
+          activeModule === "Facturación" ? <BillingModule /> :
+          <ReportsModule />}
       </section>
     </main>
   );
@@ -137,11 +150,28 @@ function UsersModule() {
     setUsers((current) => current.filter((item) => item.id !== user.id));
   }
 
+  async function editUser(user: User) {
+    const name = window.prompt("Nombre del usuario", user.name);
+    if (name === null) return;
+    const email = window.prompt("Correo electrónico", user.email);
+    if (email === null) return;
+    const role = window.prompt("Rol (ADMIN, CASHIER, WAITER o COOK)", user.role);
+    if (role === null || !["ADMIN", "WAITER", "CASHIER", "COOK"].includes(role)) return;
+    const response = await fetch(`/api/users/${user.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, email, role })
+    });
+    const updated = await response.json();
+    if (!response.ok) { setMessage(updated.message || "No se pudo editar el usuario."); return; }
+    setUsers((current) => current.map((item) => item.id === updated.id ? updated : item));
+  }
+
   return <div className="users-page">
     <div className="module-intro"><div><p className="eyebrow">Equipo del restaurante</p><h2>Gestión de usuarios</h2><p className="muted">Registra y administra los accesos de administradores y meseros.</p></div><span className="users-count">{users.length} usuarios</span></div>
     <div className="users-layout">
-      <form className="panel user-form" onSubmit={createUser}><h2>Nuevo usuario</h2><p>Agrega una cuenta para tu equipo.</p><label htmlFor="user-name">Nombre completo</label><input id="user-name" required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Ej. Laura Gómez" /><label htmlFor="user-email">Correo electrónico</label><input id="user-email" required type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} placeholder="correo@ejemplo.com" /><label htmlFor="user-password">Contraseña</label><input id="user-password" required minLength={6} type="password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} placeholder="Mínimo 6 caracteres" /><label htmlFor="user-role">Rol</label><select id="user-role" value={form.role} onChange={(event) => setForm({ ...form, role: event.target.value as User["role"] })}><option value="WAITER">Mesero</option><option value="ADMIN">Administrador</option></select>{message && <p className="form-message">{message}</p>}<button className="primary-button" type="submit">Guardar usuario <span>→</span></button></form>
-      <section className="panel users-list"><div className="panel-heading"><div><h2>Usuarios registrados</h2><p>Gestiona los permisos de acceso al sistema.</p></div><button className="text-button" onClick={() => loadUsers()}>Actualizar ↻</button></div>{loading ? <p className="muted">Cargando usuarios...</p> : users.length === 0 ? <p className="muted">No hay usuarios registrados.</p> : <div className="user-table">{users.map((user) => <div className="user-row" key={user.id}><div className="avatar">{user.name.slice(0, 2).toUpperCase()}</div><div><b>{user.name}</b><small>{user.email}</small></div><span className={`role-badge ${user.role === "ADMIN" ? "admin" : "waiter"}`}>{user.role === "ADMIN" ? "Administrador" : "Mesero"}</span><span className={`active-badge ${user.active ? "on" : "off"}`}>{user.active ? "Activo" : "Inactivo"}</span><button className="row-action" onClick={() => toggleUser(user)}>{user.active ? "Desactivar" : "Activar"}</button><button className="row-delete" onClick={() => deleteUser(user)} aria-label={`Eliminar ${user.name}`}>×</button></div>)}</div>}</section>
+      <form className="panel user-form" onSubmit={createUser}><h2>Nuevo usuario</h2><p>Agrega una cuenta para tu equipo.</p><label htmlFor="user-name">Nombre completo</label><input id="user-name" required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Ej. Laura Gómez" /><label htmlFor="user-email">Correo electrónico</label><input id="user-email" required type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} placeholder="correo@ejemplo.com" /><label htmlFor="user-password">Contraseña</label><input id="user-password" required minLength={6} type="password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} placeholder="Mínimo 6 caracteres" /><label htmlFor="user-role">Rol</label><select id="user-role" value={form.role} onChange={(event) => setForm({ ...form, role: event.target.value as User["role"] })}><option value="WAITER">Mesero</option><option value="COOK">Cocinero</option><option value="CASHIER">Cajero</option><option value="ADMIN">Administrador</option></select>{message && <p className="form-message">{message}</p>}<button className="primary-button" type="submit">Guardar usuario <span>→</span></button></form>
+      <section className="panel users-list"><div className="panel-heading"><div><h2>Usuarios registrados</h2><p>Gestiona los permisos de acceso al sistema.</p></div><button className="text-button" onClick={() => loadUsers()}>Actualizar ↻</button></div>{loading ? <p className="muted">Cargando usuarios...</p> : users.length === 0 ? <p className="muted">No hay usuarios registrados.</p> : <div className="user-table">{users.map((user) => <div className="user-row" key={user.id}><div className="avatar">{user.name.slice(0, 2).toUpperCase()}</div><div><b>{user.name}</b><small>{user.email}</small></div><span className={`role-badge ${user.role === "ADMIN" ? "admin" : "waiter"}`}>{user.role === "ADMIN" ? "Administrador" : user.role === "CASHIER" ? "Cajero" : user.role === "COOK" ? "Cocinero" : "Mesero"}</span><span className={`active-badge ${user.active ? "on" : "off"}`}>{user.active ? "Activo" : "Inactivo"}</span><button className="row-action" onClick={() => editUser(user)}>Editar</button><button className="row-action" onClick={() => toggleUser(user)}>{user.active ? "Desactivar" : "Activar"}</button><button className="row-delete" onClick={() => deleteUser(user)} aria-label={`Eliminar ${user.name}`}>×</button></div>)}</div>}</section>
     </div>
   </div>;
 }

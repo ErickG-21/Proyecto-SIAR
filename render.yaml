@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: siar-demo
+    runtime: node
+    plan: free
+    region: ohio
+    branch: cronograma-profesional
+    buildCommand: npm ci && npx prisma generate && npm run build
+    startCommand: npx prisma migrate deploy && npm run start
+    initialDeployHook: npm run db:seed
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: siar-demo-db
+          property: connectionString
+      - key: DEMO_GATE_USER
+        sync: false
+      - key: DEMO_GATE_PASSWORD
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: ADMIN_NAME
+        value: Administrador SIAR
+
+databases:
+  - name: siar-demo-db
+    databaseName: siar
+    user: siar
+    plan: free
+    region: ohio

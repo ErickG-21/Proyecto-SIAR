@@ -10,6 +10,8 @@ datasource db {
 enum UserRole {
   ADMIN
   WAITER
+  CASHIER
+  COOK
 }
 
 enum OrderStatus {
@@ -17,6 +19,7 @@ enum OrderStatus {
   PREPARING
   READY
   DELIVERED
+  INVOICED
   CANCELLED
 }
 
@@ -67,6 +70,7 @@ model Order {
   waiterId    String      @map("waiter_id")
   waiter      User        @relation(fields: [waiterId], references: [id])
   items       OrderItem[]
+  invoices    Invoice[]
 
   @@index([status])
   @@index([createdAt])
@@ -95,4 +99,39 @@ model InventoryItem {
   product      Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@map("inventory_items")
+}
+
+model Reservation {
+  id          String   @id @default(cuid())
+  customerName String  @map("customer_name")
+  phone       String?
+  tableNumber Int      @map("table_number")
+  partySize   Int      @map("party_size")
+  reservationDate DateTime @map("reservation_date")
+  status      String   @default("CONFIRMED")
+  notes       String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([reservationDate])
+  @@index([tableNumber])
+  @@map("reservations")
+}
+
+model Invoice {
+  id            String   @id @default(cuid())
+  number        Int      @unique @default(autoincrement())
+  orderId       String   @unique @map("order_id")
+  order         Order    @relation(fields: [orderId], references: [id])
+  subtotal      Decimal  @db.Decimal(12, 2)
+  tax           Decimal  @db.Decimal(12, 2)
+  discount      Decimal  @db.Decimal(12, 2) @default(0)
+  total         Decimal  @db.Decimal(12, 2)
+  paymentMethod String   @map("payment_method")
+  paidAmount    Decimal  @db.Decimal(12, 2) @map("paid_amount")
+  changeAmount  Decimal  @db.Decimal(12, 2) @map("change_amount")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@map("invoices")
 }
