@@ -21,6 +21,12 @@ services:
         sync: false
       - key: ADMIN_NAME
         value: Administrador SIAR
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: APP_URL
+        value: https://siar-demo.onrender.com
+      - key: TAX_STRATEGY
+        value: COLOMBIA_VAT_19
 
 databases:
   - name: siar-demo-db

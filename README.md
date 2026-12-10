@@ -10,21 +10,34 @@ SIAR es una solución tecnológica diseñada para optimizar los procesos operati
 ## Estado de implementación
 
 - Usuarios: registro, edición, activación, eliminación y roles Administrador, Cajero, Mesero y Cocinero.
-- Acceso: inicio de sesión y recuperación con contraseña temporal.
+- Acceso: contraseñas con scrypt, sesión firmada en cookie HttpOnly, autorización por rol y restablecimiento con enlace de un solo uso.
 - Menú: creación, edición, eliminación, categorías y disponibilidad.
-- Pedidos: creación, detalle de productos, estados y cancelación.
-- Facturación: impuestos del 19 %, descuentos, pagos, vuelto y cambio de estado a Facturado.
-- Reservas: registro, consulta por fecha, disponibilidad básica y cancelación.
-- Inventario: existencias, stock mínimo y alertas de reposición.
-- Reportes: ventas, pedidos por estado, productos más vendidos y inventario bajo mínimo.
+- Pedidos: varios productos por pedido, edición mientras está pendiente, flujo de cocina y transiciones por rol.
+- Facturación: estrategia tributaria configurable (IVA colombiano del 19 % por defecto), descuentos, pagos y cambio.
+- Reservas: registro, edición, consulta por fecha y prevención de doble reserva en una ventana de dos horas.
+- Inventario: existencias de productos del menú e ingredientes/insumos independientes.
+- Reportes: ventas, pedidos por estado, productos más vendidos y alertas de inventario.
+- Patrones: Strategy para cálculo de impuestos y Observer para historial/notificaciones de cambios de pedidos.
 
 ## Ejecución local
 
-1. Configura `DATABASE_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` y `ADMIN_NAME` en `.env`.
+1. Copia `.env.example` a `.env` y configura la base local, administrador y un `SESSION_SECRET` aleatorio de al menos 32 bytes.
 2. Instala dependencias: `npm install`.
 3. Aplica la base de datos: `npm run db:migrate`.
-4. Ejecuta la aplicación: `npm run dev`.
-5. Compila para producción: `npm run build`.
+4. Crea el administrador si aún no existe: `npm run db:seed`. Las ejecuciones siguientes no reemplazan la contraseña guardada.
+5. Ejecuta la aplicación: `npm run dev`.
+6. Compila para producción: `npm run build`.
+
+El correo de recuperación requiere configurar `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` y `APP_URL`. Si no están configurados, la pantalla informa que el servicio de correo no está disponible; no se devuelve una contraseña temporal en la respuesta.
+
+### Permisos por rol
+
+- **Administrador:** acceso completo y administración de usuarios/productos.
+- **Mesero:** pedidos, envío a cocina, entrega y reservas.
+- **Cajero:** consulta de pedidos, facturación y reportes.
+- **Cocinero:** consulta de pedidos, preparación/listo e inventario.
+
+La API valida los permisos en servidor; ocultar una sección en la interfaz no es el control de seguridad.
 
 ## Demo temporal en Render
 
@@ -33,11 +46,11 @@ El archivo `render.yaml` configura un servicio web de Next.js y una base de dato
 1. Sube a GitHub la rama `main`, incluyendo `render.yaml`.
 2. En Render, crea un **Blueprint** y conecta el repositorio `ErickG-21/Proyecto-SIAR`.
 3. Selecciona la rama `main` y confirma el Blueprint.
-4. Cuando Render solicite variables privadas, configura `ADMIN_EMAIL` y `ADMIN_PASSWORD` para el inicio de sesión de SIAR. Usa valores propios; no reutilices las contraseñas de desarrollo.
-5. Espera a que termine el despliegue. Render aplicará las migraciones, sincronizará el usuario administrador con `ADMIN_EMAIL` y `ADMIN_PASSWORD` y mostrará una URL `onrender.com`.
-6. Comparte con la profesora la URL y las credenciales de demostración por un canal privado.
+4. Configura `ADMIN_EMAIL` y `ADMIN_PASSWORD` en Render. `SESSION_SECRET` se genera en el Blueprint. Para habilitar recuperación de contraseña, configura también las variables `SMTP_*` indicadas arriba.
+5. Espera a que termine el despliegue. Render aplicará las migraciones, creará el administrador si aún no existe y mostrará una URL `onrender.com`.
+6. Comparte la URL y las credenciales por un canal privado.
 
-La aplicación abrirá directamente en su pantalla de inicio de sesión. No uses esta demo para información real: la autenticación de las API aún requiere endurecimiento antes de manejar datos reales.
+La demo no debe utilizarse con datos reales. Antes de producción se requieren controles adicionales como limitación de intentos, política de copias de seguridad y pruebas de seguridad/aceptación.
 
 ---
 

@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { prisma } from "../../../lib/prisma";
+import { authorize } from "../../../lib/auth/authorization";
 
-export async function GET() {
+export async function GET(request: Request) {
+  const access = await authorize(request, ["ADMIN", "CASHIER", "COOK"]);
+  if (access.response) return access.response;
   const inventory = await prisma.inventoryItem.findMany({
     orderBy: { updatedAt: "desc" },
     include: { product: { select: { id: true, name: true, category: true } } }
@@ -10,6 +13,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const access = await authorize(request, ["ADMIN", "COOK"]);
+  if (access.response) return access.response;
   const body: unknown = await request.json().catch(() => null);
   if (!body || typeof body !== "object" || !("productId" in body) || !("currentStock" in body) ||
       !("minimumStock" in body) || !("unit" in body) || typeof body.productId !== "string" ||

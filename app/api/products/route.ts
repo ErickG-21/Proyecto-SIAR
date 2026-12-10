@@ -1,14 +1,19 @@
 import { NextResponse } from "next/server";
 import { prisma } from "../../../lib/prisma";
+import { authorize } from "../../../lib/auth/authorization";
 
 const categories = ["FOOD", "DRINK", "DESSERT"] as const;
 
-export async function GET() {
+export async function GET(request: Request) {
+  const access = await authorize(request);
+  if (access.response) return access.response;
   const products = await prisma.product.findMany({ orderBy: { createdAt: "desc" } });
   return NextResponse.json(products);
 }
 
 export async function POST(request: Request) {
+  const access = await authorize(request, ["ADMIN"]);
+  if (access.response) return access.response;
   const body: unknown = await request.json().catch(() => null);
   if (!body || typeof body !== "object" || !("name" in body) || !("price" in body) || !("category" in body) ||
       typeof body.name !== "string" || typeof body.price !== "number" || !categories.includes(body.category as typeof categories[number])) {

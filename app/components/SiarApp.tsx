@@ -9,6 +9,8 @@ import { InventoryModule } from "./InventoryModule";
 import { ReservationsModule } from "./ReservationsModule";
 import { BillingModule } from "./BillingModule";
 import { ReportsModule } from "./ReportsModule";
+import { NotificationBell } from "./NotificationBell";
+import { ROLE_MODULES } from "../../lib/auth/roles";
 
 type Module = "Resumen" | "Pedidos" | "Menú" | "Inventario" | "Reservas" | "Facturación" | "Reportes" | "Usuarios";
 type User = { id: string; name: string; email: string; role: "ADMIN" | "WAITER" | "CASHIER" | "COOK"; active: boolean; createdAt: string };
@@ -45,8 +47,19 @@ function AuthenticatedApp() {
   const [activeModule, setActiveModule] = useState<Module>("Resumen");
   const { state, dispatch } = useAuth();
   const currentUser = state.status === "authenticated" ? state.user : null;
+  useEffect(() => setActiveModule("Resumen"), [currentUser?.id]);
 
+  if (state.status === "loading") return <main className="login-page"><p className="muted">Cargando sesión...</p></main>;
   if (!currentUser) return <LoginScreen />;
+  const visibleModules = modules.filter((module) => ROLE_MODULES[currentUser.role].includes(module.name));
+
+  async function logout() {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } finally {
+      dispatch({ type: "LOGOUT" });
+    }
+  }
 
   return (
     <main className="app-shell">
@@ -54,16 +67,16 @@ function AuthenticatedApp() {
         <div className="brand"><div className="brand-mark">S</div><strong>SIAR</strong><small>ADMINISTRACIÓN</small></div>
         <div className="restaurant-switch"><span className="restaurant-icon">🍴</span><span><b>La Esquina</b><small>Restaurante principal</small></span><span className="chevron">⌄</span></div>
         <p className="nav-label">MENÚ PRINCIPAL</p>
-        <nav>{modules.map((module) => <button key={module.name} className={activeModule === module.name ? "nav-item active" : "nav-item"} onClick={() => setActiveModule(module.name)}><span>{module.icon}</span>{module.name}{module.name === "Pedidos" && <em>4</em>}</button>)}</nav>
-        <div className="sidebar-bottom"><button className="nav-item"><span>⚙</span>Configuración</button><button className="nav-item logout" onClick={() => dispatch({ type: "LOGOUT" })}><span>↪</span>Cerrar sesión</button><div className="user-mini"><div className="avatar">{currentUser.name.slice(0, 2).toUpperCase()}</div><span><b>{currentUser.name}</b><small>{currentUser.role}</small></span><span>•••</span></div></div>
+        <nav>{visibleModules.map((module) => <button key={module.name} className={activeModule === module.name ? "nav-item active" : "nav-item"} onClick={() => setActiveModule(module.name)}><span>{module.icon}</span>{module.name}{module.name === "Pedidos" && <em>4</em>}</button>)}</nav>
+        <div className="sidebar-bottom"><button className="nav-item"><span>⚙</span>Configuración</button><button className="nav-item logout" onClick={() => void logout()}><span>↪</span>Cerrar sesión</button><div className="user-mini"><div className="avatar">{currentUser.name.slice(0, 2).toUpperCase()}</div><span><b>{currentUser.name}</b><small>{currentUser.role}</small></span><span>•••</span></div></div>
       </aside>
       <section className="content">
-        <header className="topbar"><div><p className="breadcrumb">Inicio / <b>{activeModule}</b></p><h1>{activeModule === "Resumen" ? "Buenos días, Andrea" : activeModule}</h1></div><div className="top-actions"><button className="icon-button">⌕</button><button className="icon-button notification">♢<i /></button><div className="header-avatar">AG</div></div></header>
+        <header className="topbar"><div><p className="breadcrumb">Inicio / <b>{activeModule}</b></p><h1>{activeModule === "Resumen" ? `Buenos días, ${currentUser.name}` : activeModule}</h1></div><div className="top-actions"><button className="icon-button" aria-label="Buscar">⌕</button><NotificationBell /><div className="header-avatar">{currentUser.name.slice(0, 2).toUpperCase()}</div></div></header>
         {activeModule === "Resumen" ? <Dashboard /> :
           activeModule === "Usuarios" ? <UsersModule /> :
-          activeModule === "Menú" ? <MenuModule /> :
-          activeModule === "Pedidos" ? <OrdersModule waiterId={currentUser.id} /> :
-          activeModule === "Inventario" ? <InventoryModule /> :
+          activeModule === "Menú" ? <MenuModule canManage={currentUser.role === "ADMIN"} /> :
+          activeModule === "Pedidos" ? <OrdersModule role={currentUser.role} /> :
+          activeModule === "Inventario" ? <InventoryModule canManage={currentUser.role === "ADMIN" || currentUser.role === "COOK"} /> :
           activeModule === "Reservas" ? <ReservationsModule /> :
           activeModule === "Facturación" ? <BillingModule /> :
           <ReportsModule />}
@@ -144,7 +157,8 @@ function UsersModule() {
     if (!window.confirm(`¿Eliminar a ${user.name}?`)) return;
     const response = await fetch(`/api/users/${user.id}`, { method: "DELETE" });
     if (!response.ok) {
-      setMessage("No se pudo eliminar el usuario.");
+      const data = await response.json().catch(() => null);
+      setMessage(data?.message || "No se pudo eliminar el usuario.");
       return;
     }
     setUsers((current) => current.filter((item) => item.id !== user.id));
@@ -170,7 +184,7 @@ function UsersModule() {
   return <div className="users-page">
     <div className="module-intro"><div><p className="eyebrow">Equipo del restaurante</p><h2>Gestión de usuarios</h2><p className="muted">Registra y administra los accesos de administradores y meseros.</p></div><span className="users-count">{users.length} usuarios</span></div>
     <div className="users-layout">
-      <form className="panel user-form" onSubmit={createUser}><h2>Nuevo usuario</h2><p>Agrega una cuenta para tu equipo.</p><label htmlFor="user-name">Nombre completo</label><input id="user-name" required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Ej. Laura Gómez" /><label htmlFor="user-email">Correo electrónico</label><input id="user-email" required type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} placeholder="correo@ejemplo.com" /><label htmlFor="user-password">Contraseña</label><input id="user-password" required minLength={6} type="password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} placeholder="Mínimo 6 caracteres" /><label htmlFor="user-role">Rol</label><select id="user-role" value={form.role} onChange={(event) => setForm({ ...form, role: event.target.value as User["role"] })}><option value="WAITER">Mesero</option><option value="COOK">Cocinero</option><option value="CASHIER">Cajero</option><option value="ADMIN">Administrador</option></select>{message && <p className="form-message">{message}</p>}<button className="primary-button" type="submit">Guardar usuario <span>→</span></button></form>
+      <form className="panel user-form" onSubmit={createUser}><h2>Nuevo usuario</h2><p>Agrega una cuenta para tu equipo.</p><label htmlFor="user-name">Nombre completo</label><input id="user-name" required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Ej. Laura Gómez" /><label htmlFor="user-email">Correo electrónico</label><input id="user-email" required type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} placeholder="correo@ejemplo.com" /><label htmlFor="user-password">Contraseña (10–128 caracteres)</label><input id="user-password" required minLength={10} maxLength={128} type="password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} /><label htmlFor="user-role">Rol</label><select id="user-role" value={form.role} onChange={(event) => setForm({ ...form, role: event.target.value as User["role"] })}><option value="WAITER">Mesero</option><option value="COOK">Cocinero</option><option value="CASHIER">Cajero</option><option value="ADMIN">Administrador</option></select>{message && <p className="form-message">{message}</p>}<button className="primary-button" type="submit">Guardar usuario <span>→</span></button></form>
       <section className="panel users-list"><div className="panel-heading"><div><h2>Usuarios registrados</h2><p>Gestiona los permisos de acceso al sistema.</p></div><button className="text-button" onClick={() => loadUsers()}>Actualizar ↻</button></div>{loading ? <p className="muted">Cargando usuarios...</p> : users.length === 0 ? <p className="muted">No hay usuarios registrados.</p> : <div className="user-table">{users.map((user) => <div className="user-row" key={user.id}><div className="avatar">{user.name.slice(0, 2).toUpperCase()}</div><div><b>{user.name}</b><small>{user.email}</small></div><span className={`role-badge ${user.role === "ADMIN" ? "admin" : "waiter"}`}>{user.role === "ADMIN" ? "Administrador" : user.role === "CASHIER" ? "Cajero" : user.role === "COOK" ? "Cocinero" : "Mesero"}</span><span className={`active-badge ${user.active ? "on" : "off"}`}>{user.active ? "Activo" : "Inactivo"}</span><button className="row-action" onClick={() => editUser(user)}>Editar</button><button className="row-action" onClick={() => toggleUser(user)}>{user.active ? "Desactivar" : "Activar"}</button><button className="row-delete" onClick={() => deleteUser(user)} aria-label={`Eliminar ${user.name}`}>×</button></div>)}</div>}</section>
     </div>
   </div>;

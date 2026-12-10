@@ -1,14 +1,18 @@
 import { NextResponse } from "next/server";
 import { prisma } from "../../../lib/prisma";
+import { authorize } from "../../../lib/auth/authorization";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  const [orders, invoices, products, inventory] = await Promise.all([
+export async function GET(request: Request) {
+  const access = await authorize(request, ["ADMIN", "CASHIER"]);
+  if (access.response) return access.response;
+  const [orders, invoices, products, inventory, ingredients] = await Promise.all([
     prisma.order.findMany({ include: { items: { include: { product: true } } }, orderBy: { createdAt: "desc" } }),
     prisma.invoice.findMany({ orderBy: { createdAt: "desc" } }),
     prisma.product.findMany({ include: { orderItems: true } }),
-    prisma.inventoryItem.findMany({ include: { product: { select: { name: true, category: true } } } })
+    prisma.inventoryItem.findMany({ include: { product: { select: { name: true, category: true } } } }),
+    prisma.ingredient.findMany()
   ]);
 
   const sales = invoices.reduce((sum, invoice) => sum + Number(invoice.total), 0);
@@ -34,6 +38,14 @@ export async function GET() {
       return counts;
     }, {}),
     productSales: productSales.slice(0, 10),
-    lowStock
+    lowStock,
+    lowStockIngredients: ingredients
+      .filter((ingredient) => Number(ingredient.currentStock) <= Number(ingredient.minimumStock))
+      .map((ingredient) => ({
+        name: ingredient.name,
+        currentStock: Number(ingredient.currentStock),
+        minimumStock: Number(ingredient.minimumStock),
+        unit: ingredient.unit
+      }))
   });
 }

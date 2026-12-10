@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { prisma } from "../../../../lib/prisma";
+import { authorize } from "../../../../lib/auth/authorization";
 
 export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+  const access = await authorize(request, ["ADMIN"]);
+  if (access.response) return access.response;
   const body: unknown = await request.json().catch(() => null);
   if (!body || typeof body !== "object") return NextResponse.json({ message: "Datos de producto inválidos." }, { status: 400 });
 
@@ -29,7 +32,9 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   return NextResponse.json(product);
 }
 
-export async function DELETE(_request: Request, { params }: { params: { id: string } }) {
+export async function DELETE(request: Request, { params }: { params: { id: string } }) {
+  const access = await authorize(request, ["ADMIN"]);
+  if (access.response) return access.response;
   await prisma.product.delete({ where: { id: params.id } });
   return new NextResponse(null, { status: 204 });
 }

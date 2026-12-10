@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import { prisma } from "../../../lib/prisma";
+import { authorize } from "../../../lib/auth/authorization";
+import { hashPassword } from "../../../lib/auth/password";
 
-export async function GET() {
+export async function GET(request: Request) {
+  const access = await authorize(request, ["ADMIN"]);
+  if (access.response) return access.response;
   const users = await prisma.user.findMany({
     orderBy: { createdAt: "desc" },
     select: { id: true, name: true, email: true, role: true, active: true, createdAt: true }
@@ -11,6 +15,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const access = await authorize(request, ["ADMIN"]);
+  if (access.response) return access.response;
   const body: unknown = await request.json().catch(() => null);
 
   if (
@@ -28,9 +34,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ message: "Completa todos los campos correctamente." }, { status: 400 });
   }
 
-  if (body.name.trim().length < 2 || body.password.length < 6) {
+  if (body.name.trim().length < 2 || body.password.length < 10 || body.password.length > 128) {
     return NextResponse.json(
-      { message: "El nombre debe tener al menos 2 caracteres y la contraseña 6." },
+      { message: "El nombre debe tener al menos 2 caracteres y la contraseña entre 10 y 128." },
       { status: 400 }
     );
   }
@@ -40,7 +46,7 @@ export async function POST(request: Request) {
       data: {
         name: body.name.trim(),
         email: body.email.trim().toLowerCase(),
-        passwordHash: body.password,
+        passwordHash: await hashPassword(body.password),
         role: body.role
       },
       select: { id: true, name: true, email: true, role: true, active: true, createdAt: true }
@@ -48,7 +54,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json(user, { status: 201 });
   } catch (error) {
-    if (error instanceof Error && error.message.includes("Unique constraint")) {
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
       return NextResponse.json({ message: "Ya existe un usuario con ese correo." }, { status: 409 });
     }
     throw error;

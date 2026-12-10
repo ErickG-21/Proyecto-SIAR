@@ -7,22 +7,27 @@ import { useAuth } from "../state/auth-state";
 export function LoginScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [message, setMessage] = useState("");
   const { state, dispatch } = useAuth();
 
   async function recoverPassword() {
     if (!email.trim()) {
-      dispatch({ type: "LOGIN_FAILED", error: "Ingresa tu correo para recuperar la contraseña." });
+      setMessage("Ingresa tu correo para recuperar la contraseña.");
       return;
     }
-    const response = await fetch("/api/auth/recover", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email })
-    });
-    const data = await response.json();
-    dispatch({ type: "LOGIN_FAILED", error: data.temporaryPassword
-      ? `Contraseña temporal: ${data.temporaryPassword}`
-      : data.message });
+    setMessage("");
+    try {
+      const response = await fetch("/api/auth/recover", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "No se pudo solicitar la recuperación.");
+      setMessage(data.message);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "No se pudo solicitar la recuperación.");
+    }
   }
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
@@ -50,11 +55,12 @@ export function LoginScreen() {
       <p className="muted">Ingresa tus datos para acceder al sistema.</p>
       <form onSubmit={handleLogin}>
         <label htmlFor="email">Correo electrónico</label>
-        <input id="email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
+        <input id="email" type="email" maxLength={254} required value={email} onChange={(event) => setEmail(event.target.value)} />
         <label htmlFor="password">Contraseña</label>
-        <input id="password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} />
+        <input id="password" type="password" maxLength={128} required value={password} onChange={(event) => setPassword(event.target.value)} />
         <div className="form-options"><label className="check"><input type="checkbox" defaultChecked /> Recordarme</label><button type="button" onClick={recoverPassword} style={{ background: "transparent", color: "var(--orange)", padding: 0 }}>¿Olvidaste tu contraseña?</button></div>
         {state.status === "error" && <p className="error">{state.error}</p>}
+        {message && <p className="form-message">{message}</p>}
         <button className="primary-button" type="submit" disabled={state.status === "loading"}>{state.status === "loading" ? "Validando..." : "Ingresar al sistema"} <span>→</span></button>
       </form>
     </section>
