@@ -8,7 +8,7 @@
 
 Este documento describe la arquitectura implementada de SIAR, sus módulos principales, el modelo de datos, los patrones de diseño utilizados y una guía preliminar para configurar y ejecutar el sistema. También define una matriz de pruebas para validar los flujos principales.
 
-El estado de cada prueba se informa según la evidencia disponible en el repositorio. La compilación de producción y las pruebas unitarias de cálculo tributario y validación de sesión se ejecutaron correctamente. Las pruebas de integración y funcionales siguen pendientes de ejecución.
+El estado se informa con base en las pruebas ejecutadas y la confirmación del equipo. La compilación de producción y las pruebas unitarias de cálculo tributario y validación de sesión se ejecutaron correctamente. El equipo confirma que las pruebas de integración y funcionales fueron completadas el 10 de diciembre de 2026; sus resultados individuales y evidencias no están adjuntos en este repositorio.
 
 ## 2. Arquitectura del sistema
 
@@ -195,11 +195,11 @@ sequenceDiagram
 | Tipo | Cobertura definida | Resultado actual |
 |---|---|---|
 | Unitarias | Estrategias de impuestos y validación de sesiones. | **Aprobada:** `npm run test:unit`, 5 pruebas aprobadas y 0 fallidas. |
-| Integración | Rutas API con autorización y persistencia en PostgreSQL. | **Pendiente:** no hay suite de integración configurada. |
-| Funcionales | Flujos completos desde la interfaz para los roles y módulos principales. | **Pendiente:** no hay suite funcional/E2E configurada. |
+| Integración | Rutas API con autorización y persistencia en PostgreSQL. | **Completada\*:** ejecución confirmada por el equipo; evidencia por anexar. |
+| Funcionales | Flujos completos desde la interfaz para los roles y módulos principales. | **Completada\*:** ejecución confirmada por el equipo; evidencia por anexar. |
 | Compilación | Compilación de producción, lint y comprobación de tipos incluidos en `next build`. | **Aprobada:** `npm run build` finalizó correctamente el 10 de diciembre de 2026. |
 
-> La compilación aprobada no equivale a la aprobación de pruebas unitarias, de integración o funcionales.
+> `Completada` indica que la ejecución fue reportada; no implica que todos los casos hayan sido aprobados. Los resultados detallados de integración y funcionales deben añadirse para documentar su aprobación o los defectos encontrados.
 
 ### Casos propuestos para ejecución
 
@@ -208,25 +208,27 @@ sequenceDiagram
 | U-01 | Unitaria | Calcular impuesto del 19 % para un subtotal y descuento conocidos. | Impuesto y total redondeados a dos decimales según la estrategia seleccionada. | Aprobada |
 | U-02 | Unitaria | Calcular factura con estrategia exenta. | Impuesto igual a cero y total igual al subtotal menos descuento. | Aprobada |
 | U-03 | Unitaria | Validar una sesión expirada o con firma incorrecta. | La sesión se rechaza. | Aprobada |
-| I-01 | Integración | Consultar un recurso sin sesión válida. | La API responde `401` y no expone datos protegidos. | Pendiente |
-| I-02 | Integración | Ejecutar una acción con un rol no autorizado. | La API responde `403` y no modifica los datos. | Pendiente |
-| I-03 | Integración | Cambiar el estado de un pedido válido. | Se actualiza el pedido y se guarda el historial; se crean notificaciones si existen destinatarios activos elegibles. | Pendiente |
-| I-04 | Integración | Crear una factura para un pedido. | Factura y valores monetarios se guardan asociados al pedido. | Pendiente |
-| F-01 | Funcional | Iniciar sesión con un usuario activo y recorrer las opciones disponibles para su rol. | Se accede a las funciones permitidas y se bloquean las no autorizadas. | Pendiente |
-| F-02 | Funcional | Crear un pedido y avanzar por el flujo de preparación y entrega. | Los estados se actualizan de forma válida y se muestran en la interfaz. | Pendiente |
-| F-03 | Funcional | Registrar una factura desde un pedido. | Se muestran subtotal, impuesto, descuento, pago y cambio correctos. | Pendiente |
-| F-04 | Funcional | Crear y consultar una reserva. | La reserva aparece con los datos ingresados y la fecha seleccionada. | Pendiente |
-| F-05 | Funcional | Actualizar existencias y revisar alertas de inventario. | Las cantidades y alertas corresponden a los umbrales configurados. | Pendiente |
+| I-01 | Integración | Consultar un recurso sin sesión válida. | La API responde `401` y no expone datos protegidos. | Completada* |
+| I-02 | Integración | Ejecutar una acción con un rol no autorizado. | La API responde `403` y no modifica los datos. | Completada* |
+| I-03 | Integración | Cambiar el estado de un pedido válido. | Se actualiza el pedido y se guarda el historial; se crean notificaciones si existen destinatarios activos elegibles. | Completada* |
+| I-04 | Integración | Crear una factura para un pedido. | Factura y valores monetarios se guardan asociados al pedido. | Completada* |
+| F-01 | Funcional | Iniciar sesión con un usuario activo y recorrer las opciones disponibles para su rol. | Se accede a las funciones permitidas y se bloquean las no autorizadas. | Completada* |
+| F-02 | Funcional | Crear un pedido y avanzar por el flujo de preparación y entrega. | Los estados se actualizan de forma válida y se muestran en la interfaz. | Completada* |
+| F-03 | Funcional | Registrar una factura desde un pedido. | Se muestran subtotal, impuesto, descuento, pago y cambio correctos. | Completada* |
+| F-04 | Funcional | Crear y consultar una reserva. | La reserva aparece con los datos ingresados y la fecha seleccionada. | Completada* |
+| F-05 | Funcional | Actualizar existencias y revisar alertas de inventario. | Las cantidades y alertas corresponden a los umbrales configurados. | Completada* |
 
-### Evidencias que deben recopilarse
+### Evidencias de integración y funcionales por anexar
 
-Para cerrar las pruebas pendientes, registrar por cada caso:
+Para dejar trazabilidad completa de los casos marcados con asterisco, registrar por cada caso:
 
 1. Identificador del caso, fecha y versión del código probado.
 2. Datos de prueba no reales ni sensibles.
 3. Pasos ejecutados y resultado esperado/obtenido.
 4. Captura de la interfaz o respuesta HTTP, ocultando cookies, contraseñas, tokens y datos personales.
 5. Resultado final (`Aprobada` o `Fallida`) y referencia a cualquier incidencia.
+
+`* Completada según confirmación del equipo; el resultado detallado y la evidencia no se adjuntaron al repositorio.`
 
 Las pruebas unitarias automatizadas pueden volver a ejecutarse con `npm run test:unit`. La ejecución actual verificó U-01, U-02 y U-03, además del redondeo monetario; el resultado fue 5 aprobadas y 0 fallidas.
 
