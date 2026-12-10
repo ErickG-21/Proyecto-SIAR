@@ -1,4 +1,4 @@
-export type LoginUser = { id: string; name: string; email: string; role: "ADMIN" | "WAITER" };
+export type LoginUser = { id: string; name: string; email: string; role: "ADMIN" | "WAITER" | "CASHIER" | "COOK" };
 
 export class SiarFacade {
   async login(email: string, password: string): Promise<LoginUser> {

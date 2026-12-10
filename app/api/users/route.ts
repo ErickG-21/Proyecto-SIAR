@@ -23,7 +23,7 @@ export async function POST(request: Request) {
     typeof body.name !== "string" ||
     typeof body.email !== "string" ||
     typeof body.password !== "string" ||
-    (body.role !== "ADMIN" && body.role !== "WAITER")
+    (body.role !== "ADMIN" && body.role !== "WAITER" && body.role !== "CASHIER" && body.role !== "COOK")
   ) {
     return NextResponse.json({ message: "Completa todos los campos correctamente." }, { status: 400 });
   }

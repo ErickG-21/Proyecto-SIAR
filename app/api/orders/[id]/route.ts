@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "../../../../lib/prisma";
 
-const statuses = ["PENDING", "PREPARING", "READY", "DELIVERED", "CANCELLED"] as const;
+const statuses = ["PENDING", "PREPARING", "READY", "DELIVERED", "INVOICED", "CANCELLED"] as const;
 
 export async function PATCH(request: Request, { params }: { params: { id: string } }) {
   const body: unknown = await request.json().catch(() => null);

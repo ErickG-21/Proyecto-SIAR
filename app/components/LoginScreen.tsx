@@ -9,6 +9,22 @@ export function LoginScreen() {
   const [password, setPassword] = useState("");
   const { state, dispatch } = useAuth();
 
+  async function recoverPassword() {
+    if (!email.trim()) {
+      dispatch({ type: "LOGIN_FAILED", error: "Ingresa tu correo para recuperar la contraseña." });
+      return;
+    }
+    const response = await fetch("/api/auth/recover", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email })
+    });
+    const data = await response.json();
+    dispatch({ type: "LOGIN_FAILED", error: data.temporaryPassword
+      ? `Contraseña temporal: ${data.temporaryPassword}`
+      : data.message });
+  }
+
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     dispatch({ type: "LOGIN_STARTED" });
@@ -37,7 +53,7 @@ export function LoginScreen() {
         <input id="email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
         <label htmlFor="password">Contraseña</label>
         <input id="password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} />
-        <div className="form-options"><label className="check"><input type="checkbox" defaultChecked /> Recordarme</label><a href="#recover">¿Olvidaste tu contraseña?</a></div>
+        <div className="form-options"><label className="check"><input type="checkbox" defaultChecked /> Recordarme</label><button type="button" onClick={recoverPassword} style={{ background: "transparent", color: "var(--orange)", padding: 0 }}>¿Olvidaste tu contraseña?</button></div>
         {state.status === "error" && <p className="error">{state.error}</p>}
         <button className="primary-button" type="submit" disabled={state.status === "loading"}>{state.status === "loading" ? "Validando..." : "Ingresar al sistema"} <span>→</span></button>
       </form>
