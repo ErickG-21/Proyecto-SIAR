@@ -17,7 +17,7 @@ SIAR es una solución tecnológica diseñada para optimizar los procesos operati
 - Reservas: registro, edición, consulta por fecha y prevención de doble reserva en una ventana de dos horas.
 - Inventario: existencias de productos del menú e ingredientes/insumos independientes.
 - Reportes: ventas, pedidos por estado, productos más vendidos y alertas de inventario.
-- Patrones: Strategy para cálculo de impuestos y Observer para historial/notificaciones de cambios de pedidos.
+- Patrones: Strategy para el cálculo de impuestos, State para el manejo de estados de autenticación, Observer para el historial y las notificaciones de cambios de pedidos, y Facade para simplificar el proceso de inicio de sesión.
 
 ## Ejecución local
 
