@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 export function middleware(request: NextRequest) {
   if (process.env.NODE_ENV !== "production") return NextResponse.next();
+  if (request.nextUrl.pathname === "/api/health") return NextResponse.next();
 
   const username = process.env.DEMO_GATE_USER;
   const password = process.env.DEMO_GATE_PASSWORD;
