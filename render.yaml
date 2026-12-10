@@ -16,10 +16,6 @@ services:
         fromDatabase:
           name: siar-demo-db
           property: connectionString
-      - key: DEMO_GATE_USER
-        sync: false
-      - key: DEMO_GATE_PASSWORD
-        sync: false
       - key: ADMIN_EMAIL
         sync: false
       - key: ADMIN_PASSWORD
