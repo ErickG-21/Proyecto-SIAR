@@ -6,8 +6,7 @@ services:
     region: ohio
     branch: main
     buildCommand: npm ci --include=dev && npx prisma generate && npm run build
-    startCommand: npm run db:deploy && npm run start
-    initialDeployHook: npm run db:seed
+    startCommand: npm run db:deploy && npm run db:seed && npm run start
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV

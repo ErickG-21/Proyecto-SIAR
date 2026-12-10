@@ -34,7 +34,7 @@ El archivo `render.yaml` configura un servicio web de Next.js y una base de dato
 2. En Render, crea un **Blueprint** y conecta el repositorio `ErickG-21/Proyecto-SIAR`.
 3. Selecciona la rama `main` y confirma el Blueprint.
 4. Cuando Render solicite variables privadas, configura `ADMIN_EMAIL` y `ADMIN_PASSWORD` para el inicio de sesión de SIAR. Usa valores propios; no reutilices las contraseñas de desarrollo.
-5. Espera a que termine el despliegue. Render aplicará las migraciones, creará el usuario administrador inicial y mostrará una URL `onrender.com`.
+5. Espera a que termine el despliegue. Render aplicará las migraciones, sincronizará el usuario administrador con `ADMIN_EMAIL` y `ADMIN_PASSWORD` y mostrará una URL `onrender.com`.
 6. Comparte con la profesora la URL y las credenciales de demostración por un canal privado.
 
 La aplicación abrirá directamente en su pantalla de inicio de sesión. No uses esta demo para información real: la autenticación de las API aún requiere endurecimiento antes de manejar datos reales.
